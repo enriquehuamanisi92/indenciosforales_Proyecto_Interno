@@ -1,0 +1,41 @@
+{
+  "modelo_base": {
+    "accuracy": 0.9428,
+    "precision": 0.9183,
+    "recall": 0.9133,
+    "specificity": 0.9569,
+    "f1_score": 0.9156,
+    "auc_roc": 0.9751,
+    "auc_pr": 0.9423,
+    "umbral_optimo": 0.52,
+    "n_muestras": 2570
+  },
+  "ensemble": {
+    "accuracy": 0.9617,
+    "precision": 0.9426,
+    "recall": 0.9623,
+    "f1_score": 0.9521,
+    "pesos": [0.35, 0.33, 0.32],
+    "seeds": [42, 137, 256],
+    "reduccion_varianza": 0.247
+  },
+  "ensemble_postprocesado": {
+    "accuracy": 0.9684,
+    "precision": 0.9654,
+    "recall": 0.9587,
+    "f1_score": 0.962,
+    "specificity": 0.9712
+  },
+  "validacion_temporal_2023": {
+    "accuracy": 0.9376,
+    "precision": 0.9054,
+    "recall": 0.9218,
+    "f1_score": 0.9135,
+    "n_muestras": 1845,
+    "periodo": "enero-marzo 2023",
+    "descripcion": "Conjunto fuera de muestra, posterior al periodo de entrenamiento"
+  },
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "conjunto": "prueba independiente (2010-2022)",
+  "nota_consistencia": "Las cifras de accuracy, precision y f1_score de 'modelo_base' son las publicadas en el informe. Recalculadas desde la matriz de confusión publicada dan 0.9416 / 0.9195 / 0.9164 (delta maximo 0.0012). Ver reports/metrics/confusion_matrix.json, campo 'nota_consistencia'."
+}

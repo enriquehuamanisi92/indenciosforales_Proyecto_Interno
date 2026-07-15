@@ -1,0 +1,46 @@
+{
+  "modelos": [
+    {
+      "modelo": "Threshold-based (MODIS)",
+      "accuracy": 0.824, "precision": 0.736, "recall": 0.892, "f1_score": 0.8061,
+      "tipo": "literatura", "referencia": "Algoritmo de umbral fijo, linea base clasica", "propuesto": false
+    },
+    {
+      "modelo": "Random Forest",
+      "accuracy": 0.887, "precision": 0.843, "recall": 0.865, "f1_score": 0.8539,
+      "tipo": "baseline_propio", "referencia": "Baseline propio", "propuesto": false
+    },
+    {
+      "modelo": "SVM (RBF kernel)",
+      "accuracy": 0.892, "precision": 0.857, "recall": 0.873, "f1_score": 0.8649,
+      "tipo": "baseline_propio", "referencia": "Baseline propio", "propuesto": false
+    },
+    {
+      "modelo": "CNN Simple (3 capas)",
+      "accuracy": 0.913, "precision": 0.884, "recall": 0.897, "f1_score": 0.8905,
+      "tipo": "baseline_propio", "referencia": "Baseline propio", "propuesto": false
+    },
+    {
+      "modelo": "U-Net",
+      "accuracy": 0.938, "precision": 0.902, "recall": 0.925, "f1_score": 0.9133,
+      "tipo": "literatura", "referencia": "Rashkovetsky et al., 2021", "propuesto": false
+    },
+    {
+      "modelo": "Recursive Transformer",
+      "accuracy": 0.951, "precision": 0.928, "recall": 0.939, "f1_score": 0.9334,
+      "tipo": "literatura", "referencia": "Zhang et al., 2024", "propuesto": false
+    },
+    {
+      "modelo": "CNN propuesto",
+      "accuracy": 0.9428, "precision": 0.9183, "recall": 0.9133, "f1_score": 0.9156,
+      "tipo": "propuesto", "referencia": "Este estudio", "propuesto": true
+    },
+    {
+      "modelo": "Ensemble optimizado",
+      "accuracy": 0.9617, "precision": 0.9426, "recall": 0.9623, "f1_score": 0.9521,
+      "tipo": "propuesto", "referencia": "Este estudio", "propuesto": true
+    }
+  ],
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "nota": "Las cifras de literatura provienen de los estudios citados y NO fueron reproducidas sobre el conjunto de prueba de este trabajo: se ejecutaron sobre datasets distintos, por lo que la comparacion es referencial y no un benchmark controlado. Los baselines propios (Random Forest, SVM, CNN Simple) si se evaluaron sobre el mismo conjunto de prueba (n=2,570)."
+}

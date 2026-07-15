@@ -1,0 +1,66 @@
+{
+  "rangos": [
+    {
+      "rango": "Muy baja (0–5 MW)",
+      "frp_min": 0,
+      "frp_max": 5,
+      "n_muestras": 143,
+      "true_positives": 109,
+      "false_negatives": 34,
+      "recall": 0.7622,
+      "precision": 0.8321,
+      "f1_score": 0.7956
+    },
+    {
+      "rango": "Baja (5–10 MW)",
+      "frp_min": 5,
+      "frp_max": 10,
+      "n_muestras": 187,
+      "true_positives": 165,
+      "false_negatives": 22,
+      "recall": 0.8824,
+      "precision": 0.8967,
+      "f1_score": 0.8895
+    },
+    {
+      "rango": "Media (10–20 MW)",
+      "frp_min": 10,
+      "frp_max": 20,
+      "n_muestras": 256,
+      "true_positives": 241,
+      "false_negatives": 15,
+      "recall": 0.9414,
+      "precision": 0.9272,
+      "f1_score": 0.9342
+    },
+    {
+      "rango": "Alta (20–50 MW)",
+      "frp_min": 20,
+      "frp_max": 50,
+      "n_muestras": 198,
+      "true_positives": 194,
+      "false_negatives": 4,
+      "recall": 0.9798,
+      "precision": 0.9417,
+      "f1_score": 0.9604
+    },
+    {
+      "rango": "Muy alta (>50 MW)",
+      "frp_min": 50,
+      "frp_max": null,
+      "n_muestras": 116,
+      "true_positives": 113,
+      "false_negatives": 3,
+      "recall": 0.9741,
+      "precision": 0.9576,
+      "f1_score": 0.9658
+    }
+  ],
+  "totales": {
+    "n_muestras": 900,
+    "true_positives": 822,
+    "false_negatives": 78
+  },
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "nota": "El recall crece de forma monotona con la intensidad radiativa. Los incendios menores a 5 MW son el punto debil del modelo (recall 76.22%). Los totales de esta tabla cuadran de forma exacta con la matriz de confusion: 822 TP y 78 FN."
+}

@@ -1,0 +1,49 @@
+{
+  "falsos_negativos": {
+    "total": 78,
+    "categorias": [
+      {
+        "categoria": "Baja intensidad térmica",
+        "cantidad": 34, "porcentaje": 0.436,
+        "intensidad_promedio_mw": 4.2, "area_promedio_ha": 0.32, "nubosidad_promedio": 0.184
+      },
+      {
+        "categoria": "Cobertura nubosa parcial",
+        "cantidad": 26, "porcentaje": 0.333,
+        "intensidad_promedio_mw": 12.7, "area_promedio_ha": 1.87, "nubosidad_promedio": 0.678
+      },
+      {
+        "categoria": "Áreas pequeñas (<0.5 ha)",
+        "cantidad": 18, "porcentaje": 0.231,
+        "intensidad_promedio_mw": 8.3, "area_promedio_ha": 0.18, "nubosidad_promedio": 0.221
+      }
+    ]
+  },
+  "falsos_positivos": {
+    "total": 72,
+    "categorias": [
+      {
+        "categoria": "Suelo desnudo alta reflectancia",
+        "cantidad": 28, "porcentaje": 0.389,
+        "ndvi_promedio": 0.12, "temperatura_superficie_c": 34.8, "nbr_promedio": -0.08
+      },
+      {
+        "categoria": "Actividad volcánica/geotérmica",
+        "cantidad": 22, "porcentaje": 0.306,
+        "ndvi_promedio": 0.08, "temperatura_superficie_c": 48.3, "nbr_promedio": -0.15
+      },
+      {
+        "categoria": "Reflejos especulares en agua",
+        "cantidad": 14, "porcentaje": 0.194,
+        "ndvi_promedio": -0.21, "temperatura_superficie_c": 21.7, "nbr_promedio": -0.34
+      },
+      {
+        "categoria": "Áreas urbanas/industriales",
+        "cantidad": 8, "porcentaje": 0.111,
+        "ndvi_promedio": 0.18, "temperatura_superficie_c": 38.2, "nbr_promedio": -0.02
+      }
+    ]
+  },
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "nota": "Los conteos cuadran de forma exacta con la matriz de confusion: 78 falsos negativos y 72 falsos positivos. El filtro de coherencia espacial (src/models/postprocess.py) ataca principalmente los falsos positivos aislados, reduciendolos de 72 a 43."
+}

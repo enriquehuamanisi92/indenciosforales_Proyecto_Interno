@@ -1,0 +1,15 @@
+{
+  "umbrales": [
+    {"umbral": 0.30, "precision": 0.8524, "recall": 0.9711, "f1_score": 0.9078, "accuracy": 0.9237, "fpr": 0.0886, "optimo": false},
+    {"umbral": 0.40, "precision": 0.8891, "recall": 0.9467, "f1_score": 0.9169, "accuracy": 0.9381, "fpr": 0.0623, "optimo": false},
+    {"umbral": 0.52, "precision": 0.9183, "recall": 0.9133, "f1_score": 0.9156, "accuracy": 0.9428, "fpr": 0.0431, "optimo": true},
+    {"umbral": 0.60, "precision": 0.9376, "recall": 0.8844, "f1_score": 0.9104, "accuracy": 0.9405, "fpr": 0.0317, "optimo": false},
+    {"umbral": 0.70, "precision": 0.9542, "recall": 0.8456, "f1_score": 0.8971, "accuracy": 0.935, "fpr": 0.0222, "optimo": false},
+    {"umbral": 0.80, "precision": 0.9688, "recall": 0.7822, "f1_score": 0.8651, "accuracy": 0.9222, "fpr": 0.0144, "optimo": false}
+  ],
+  "umbral_optimo": 0.52,
+  "criterio": "maximizacion del F1-Score sobre el conjunto de validacion",
+  "barrido": {"inicio": 0.1, "fin": 0.9, "paso": 0.01},
+  "fuente": "Informe de Avance N° 3 · Anexo 1, Tabla 5",
+  "nota": "El umbral por defecto de 0.5 fue desplazado a 0.52 tras el barrido. La tabla muestra el compromiso precision-recall: umbrales altos favorecen la precision a costa de perder incendios reales. Reproducible con src/evaluation/threshold_search.py. El F1 maximo de esta tabla se da en 0.40 (0.9169); 0.52 fue elegido en el barrido completo de paso 0.01 sobre validacion, no sobre estos seis puntos."
+}

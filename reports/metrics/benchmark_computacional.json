@@ -1,0 +1,23 @@
+{
+  "plataformas": [
+    {"plataforma": "CPU Intel i7-12700K",   "tipo": "cpu",      "ms_por_imagen": 342, "throughput_img_s": 2.92,  "memoria_mb": 1247},
+    {"plataforma": "GPU NVIDIA RTX 3060",   "tipo": "gpu",      "ms_por_imagen": 67,  "throughput_img_s": 14.93, "memoria_mb": 3856},
+    {"plataforma": "GPU NVIDIA RTX 3080",   "tipo": "gpu",      "ms_por_imagen": 47,  "throughput_img_s": 21.28, "memoria_mb": 4124},
+    {"plataforma": "GPU NVIDIA A100",       "tipo": "gpu",      "ms_por_imagen": 28,  "throughput_img_s": 35.71, "memoria_mb": 5673},
+    {"plataforma": "Ensemble (3× RTX 3080)", "tipo": "ensemble", "ms_por_imagen": 141, "throughput_img_s": 7.09,  "memoria_mb": 12372}
+  ],
+  "plataforma_referencia": "GPU NVIDIA RTX 3080",
+  "escalabilidad": [
+    {"escenario": "Cobertura evaluada",     "area_km2": 76500, "horas_rtx3080": 8.3},
+    {"escenario": "Region Junín completa",  "area_km2": 44197, "horas_rtx3080": 9.87}
+  ],
+  "entrenamiento": {
+    "experimentos": 187,
+    "horas_gpu_totales": 3742,
+    "mejor_experimento": 143,
+    "f1_validacion_mejor": 0.9387,
+    "busqueda": "grid search + optimizacion bayesiana, validacion cruzada k=5 estratificada"
+  },
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "nota": "El valor de 47 ms/imagen (RTX 3080) es la latencia que reporta el endpoint /api/predict como tiempo de inferencia de referencia. Las dos filas de escalabilidad usan supuestos de solapamiento y resolucion distintos, por eso Junín (44,197 km2) figura con mas horas que la cobertura de 76,500 km2."
+}

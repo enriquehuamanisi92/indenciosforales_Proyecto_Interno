@@ -1,0 +1,14 @@
+{
+  "metricas": [
+    {"metrica": "accuracy",  "media": 0.9428, "ic_95_inferior": 0.9354, "ic_95_superior": 0.9501, "desviacion_estandar": 0.0037},
+    {"metrica": "precision", "media": 0.9183, "ic_95_inferior": 0.9072, "ic_95_superior": 0.9289, "desviacion_estandar": 0.0055},
+    {"metrica": "recall",    "media": 0.9133, "ic_95_inferior": 0.9011, "ic_95_superior": 0.9251, "desviacion_estandar": 0.0061},
+    {"metrica": "f1_score",  "media": 0.9156, "ic_95_inferior": 0.9078, "ic_95_superior": 0.9232, "desviacion_estandar": 0.0039},
+    {"metrica": "auc_roc",   "media": 0.9751, "ic_95_inferior": 0.9708, "ic_95_superior": 0.9791, "desviacion_estandar": 0.0021}
+  ],
+  "n_iteraciones": 1000,
+  "alpha": 0.05,
+  "metodo": "remuestreo con reemplazo (bootstrap percentil), percentiles 2.5 y 97.5",
+  "fuente": "Informe de Avance N° 3 · Anexo 1, Tabla 8",
+  "nota": "Los intervalos son estrechos (amplitud < 1.5 pp en todas las metricas), lo que indica estabilidad del modelo frente al remuestreo del conjunto de prueba. Reproducible con src/evaluation/bootstrap_ci.py."
+}

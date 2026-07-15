@@ -1,0 +1,75 @@
+{
+  "alerts": [
+    {
+      "id": 1, "region": "Junín", "distrito": "Satipo",
+      "lat": -11.25, "lon": -74.64, "frp": 247.0,
+      "timestamp": "2026-01-15T14:32:00-05:00", "hora": "14:32",
+      "probabilidad": 0.98, "plataforma": "VIIRS",
+      "altitud_msnm": 1050, "ndvi": 0.19, "temperatura_c": 58.0,
+      "confianza": "alta", "daynight": "D"
+    },
+    {
+      "id": 2, "region": "Cusco", "distrito": "La Convención",
+      "lat": -12.86, "lon": -72.69, "frp": 189.0,
+      "timestamp": "2026-01-15T13:58:00-05:00", "hora": "13:58",
+      "probabilidad": 0.96, "plataforma": "MODIS",
+      "altitud_msnm": 1180, "ndvi": 0.22, "temperatura_c": 51.0,
+      "confianza": "alta", "daynight": "D"
+    },
+    {
+      "id": 3, "region": "Ayacucho", "distrito": "Huanta",
+      "lat": -12.93, "lon": -74.25, "frp": 132.0,
+      "timestamp": "2026-01-15T14:10:00-05:00", "hora": "14:10",
+      "probabilidad": 0.94, "plataforma": "Sentinel-2",
+      "altitud_msnm": 2680, "ndvi": 0.24, "temperatura_c": 47.0,
+      "confianza": "alta", "daynight": "D"
+    },
+    {
+      "id": 4, "region": "Cajamarca", "distrito": "Jaén",
+      "lat": -5.71, "lon": -78.81, "frp": 76.0,
+      "timestamp": "2026-01-15T12:44:00-05:00", "hora": "12:44",
+      "probabilidad": 0.89, "plataforma": "VIIRS",
+      "altitud_msnm": 780, "ndvi": 0.28, "temperatura_c": 42.0,
+      "confianza": "alta", "daynight": "D"
+    },
+    {
+      "id": 5, "region": "Junín", "distrito": "Chanchamayo",
+      "lat": -11.05, "lon": -75.32, "frp": 58.0,
+      "timestamp": "2026-01-15T13:20:00-05:00", "hora": "13:20",
+      "probabilidad": 0.86, "plataforma": "MODIS",
+      "altitud_msnm": 1450, "ndvi": 0.31, "temperatura_c": 39.0,
+      "confianza": "media", "daynight": "D"
+    },
+    {
+      "id": 6, "region": "Cusco", "distrito": "Calca",
+      "lat": -13.32, "lon": -71.95, "frp": 41.0,
+      "timestamp": "2026-01-15T14:22:00-05:00", "hora": "14:22",
+      "probabilidad": 0.79, "plataforma": "VIIRS",
+      "altitud_msnm": 2960, "ndvi": 0.33, "temperatura_c": 36.0,
+      "confianza": "media", "daynight": "D"
+    },
+    {
+      "id": 7, "region": "Ayacucho", "distrito": "La Mar",
+      "lat": -12.99, "lon": -73.95, "frp": 28.0,
+      "timestamp": "2026-01-15T11:55:00-05:00", "hora": "11:55",
+      "probabilidad": 0.72, "plataforma": "Sentinel-2",
+      "altitud_msnm": 3120, "ndvi": 0.35, "temperatura_c": 33.0,
+      "confianza": "media", "daynight": "D"
+    },
+    {
+      "id": 8, "region": "Cajamarca", "distrito": "San Ignacio",
+      "lat": -5.14, "lon": -79.0, "frp": 19.0,
+      "timestamp": "2026-01-15T14:05:00-05:00", "hora": "14:05",
+      "probabilidad": 0.63, "plataforma": "MODIS",
+      "altitud_msnm": 1320, "ndvi": 0.37, "temperatura_c": 31.0,
+      "confianza": "baja", "daynight": "D"
+    }
+  ],
+  "total": 8,
+  "criticas": 3,
+  "last_pass": "2026-01-15T14:32:00-05:00",
+  "criterio_critica": "probabilidad >= 0.90",
+  "umbral_aplicado": 0.52,
+  "fuente": "Muestra estatica de focos. NO son detecciones en vivo.",
+  "nota": "Estos ocho focos son una muestra fija para poder ejecutar el sistema sin credenciales. Con FIRMS_MAP_KEY configurada en .env, src/data/download_firms.py trae los focos reales de NASA FIRMS con este mismo esquema de campos. El endpoint /api/alerts documenta esta procedencia."
+}

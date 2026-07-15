@@ -1,0 +1,45 @@
+{
+  "regiones": [
+    {
+      "region": "Junín",
+      "accuracy": 0.9584,
+      "precision": 0.9367,
+      "recall": 0.9872,
+      "f1_score": 0.9612,
+      "n_muestras": 643
+    },
+    {
+      "region": "Cusco",
+      "accuracy": 0.9521,
+      "precision": 0.9435,
+      "recall": 0.9655,
+      "f1_score": 0.9543,
+      "n_muestras": 712
+    },
+    {
+      "region": "Ayacucho",
+      "accuracy": 0.9476,
+      "precision": 0.9218,
+      "recall": 0.9389,
+      "f1_score": 0.9303,
+      "n_muestras": 558
+    },
+    {
+      "region": "Cajamarca",
+      "accuracy": 0.9342,
+      "precision": 0.9054,
+      "recall": 0.9188,
+      "f1_score": 0.9201,
+      "n_muestras": 657
+    }
+  ],
+  "promedio": {
+    "accuracy": 0.9481,
+    "precision": 0.9269,
+    "recall": 0.9526,
+    "f1_score": 0.9415,
+    "n_muestras": 2570
+  },
+  "fuente": "Informe de Avance N° 3 · enero 2026",
+  "nota": "Cajamarca es la region con menor desempeño (F1=0.9201). Ver README, seccion 'Limitaciones conocidas'."
+}
