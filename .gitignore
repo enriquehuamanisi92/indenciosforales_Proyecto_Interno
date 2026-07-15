@@ -57,3 +57,6 @@ reports/figures/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Artefactos de verificacion con Playwright
+.playwright-mcp/
