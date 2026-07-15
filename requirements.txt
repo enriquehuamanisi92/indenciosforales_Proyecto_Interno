@@ -1,0 +1,40 @@
+# SIDIF-Andes — dependencias principales
+#
+# Instalación:  pip install -r requirements.txt
+#
+# Las dependencias geoespaciales (rasterio, GDAL, pyproj) viven aparte en
+# requirements-geo.txt porque necesitan bibliotecas del sistema y rompen la
+# instalación completa cuando fallan. Sólo hacen falta para ejecutar el
+# pipeline de datos sobre imágenes satelitales reales (src/data/).
+# El API, el frontend y los tests no las requieren.
+
+# --- Modelo ---
+tensorflow>=2.15,<2.17
+
+# --- Cómputo numérico ---
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.3
+pandas>=2.0
+
+# --- Figuras ---
+matplotlib>=3.7
+seaborn>=0.12
+
+# --- API ---
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+pydantic-settings>=2.1
+python-multipart>=0.0.9
+
+# --- Imágenes ---
+Pillow>=10.0
+
+# --- Utilidades ---
+requests>=2.31
+python-dotenv>=1.0
+
+# --- Tests ---
+pytest>=7.4
+httpx>=0.26

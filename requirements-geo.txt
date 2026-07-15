@@ -1,0 +1,19 @@
+# SIDIF-Andes — dependencias geoespaciales (opcionales)
+#
+# Sólo necesarias para ejecutar el pipeline de src/data/ sobre escenas
+# satelitales reales (GeoTIFF de MODIS / VIIRS / Sentinel-2).
+# El API, el frontend y la suite de tests funcionan sin ellas: los módulos que
+# las usan importan rasterio/pyproj de forma diferida, dentro de la función.
+#
+# GDAL es la que falla siempre. Instalar la biblioteca del sistema PRIMERO:
+#
+#   Linux   :  sudo apt install libgdal-dev  &&  pip install GDAL==$(gdal-config --version)
+#   macOS   :  brew install gdal             &&  pip install GDAL
+#   Windows :  conda install -c conda-forge gdal rasterio
+#              (con pip suele fallar; usar conda o los wheels de Christoph Gohlke)
+#
+# Después:  pip install -r requirements-geo.txt
+
+rasterio>=1.3
+GDAL>=3.6
+pyproj>=3.5

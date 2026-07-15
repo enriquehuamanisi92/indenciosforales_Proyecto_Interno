@@ -1,0 +1,59 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Node ---
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+yarn-error.log*
+
+# --- Datos satelitales (volumen: ~10.5 TB, no versionable) ---
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+
+# --- Pesos entrenados y rasters ---
+*.h5
+*.keras
+*.hdf5
+*.tif
+*.tiff
+*.hdf
+*.nc
+*.npy
+*.npz
+models/*
+!models/.gitkeep
+
+# --- Entorno ---
+.env
+.env.local
+
+# --- Figuras generadas ---
+reports/figures/*
+!reports/figures/.gitkeep
+
+# --- IDE / SO ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
