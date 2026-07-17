@@ -1,10 +1,14 @@
 /**
- * Mapa MapLibre con relieve real (hillshade sobre DEM Terrarium de AWS).
+ * Mapa MapLibre: satelital Esri + fronteras/toponimos + relieve real (hillshade
+ * sobre DEM Terrarium de AWS).
  *
- * Portado de prototype/sidif-map.js. Los estilos se validaron en su momento
- * contra @maplibre/maplibre-gl-style-spec y se conservan tal cual; lo que
- * cambia es que MapLibre ahora entra como dependencia npm (el CDN existia solo
- * por el runtime `dc`, que ya no esta) y que los focos vienen del API.
+ * Portado de prototype/sidif-map.js, donde el basemap por defecto era 'Oscuro':
+ * fondo negro plano y hillshade, sin costa, fronteras ni etiquetas. Se leia
+ * como una mancha flotando en negro, sin nada que permitiera reconocer el
+ * territorio. Ahora arranca en 'Satélite' con la capa de referencia encima.
+ *
+ * 'Oscuro' y 'Terreno' se conservan en RASTER y styleFor los sigue soportando,
+ * pero ningun control de la UI los selecciona hoy.
  */
 
 import maplibregl from 'maplibre-gl';
@@ -25,12 +29,20 @@ const RASTER = {
   'Satélite': [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}']
 };
 
+// Capa de referencia de Esri: tiles PNG con fondo transparente que ya traen
+// dibujadas las fronteras y los toponimos. Nos ahorra los glyphs: las etiquetas
+// vienen rasterizadas en el tile, no las compone MapLibre.
+const REFERENCE_TILES = [ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'];
+
 const ATTR =
   '<a href="https://www.maplibre.org/" target="_blank" rel="noreferrer">MapLibre</a> · ' +
   'DEM: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">AWS Terrain Tiles</a> · ' +
   'Esri, USGS, NASA';
 
-/** Estilo coherente con la paleta SIDIF: sombras azul-negro, luces teal frio. */
+/**
+ * Estilo tipo FIRMS: satelital real, atenuado lo justo para convivir con el
+ * dark del dashboard, con fronteras y toponimos encima.
+ */
 export function styleFor(basemap, showRelief) {
   const sources = {
     'sidif-dem': {
@@ -40,7 +52,8 @@ export function styleFor(basemap, showRelief) {
       encoding: 'terrarium',
       maxzoom: 13,
       attribution: ATTR
-    }
+    },
+    'sidif-reference': { type: 'raster', tiles: REFERENCE_TILES, tileSize: 256, maxzoom: 16, attribution: ATTR }
   };
 
   const layers = [{ id: 'bg', type: 'background', paint: { 'background-color': '#070a0e' } }];
@@ -53,11 +66,13 @@ export function styleFor(basemap, showRelief) {
       type: 'raster',
       source: 'sidif-raster',
       paint: {
-        // Atenuado y desaturado para que los focos FRP sigan siendo el foco visual.
-        'raster-opacity': basemap === 'Satélite' ? 0.72 : 0.6,
-        'raster-saturation': -0.45,
-        'raster-contrast': 0.08,
-        'raster-brightness-max': 0.82
+        // Opacidad plena: el basemap tiene que leerse como territorio. La
+        // atenuacion se hace bajando brillo y saturacion, no tapandolo con el
+        // fondo negro, que era lo que lo dejaba fantasmal.
+        'raster-opacity': 1,
+        'raster-saturation': -0.2,
+        'raster-contrast': 0.05,
+        'raster-brightness-max': 0.78
       }
     });
   }
@@ -68,7 +83,9 @@ export function styleFor(basemap, showRelief) {
       type: 'hillshade',
       source: 'sidif-dem',
       paint: {
-        'hillshade-exaggeration': raster ? 0.45 : 0.72,
+        // Con satelital el relieve ya viene en la imagen: el hillshade solo
+        // refuerza la cordillera. Subirlo aqui ensucia la textura.
+        'hillshade-exaggeration': raster ? 0.3 : 0.72,
         'hillshade-shadow-color': raster ? '#03070c' : '#05090f',
         'hillshade-highlight-color': raster ? '#8fb3c4' : '#2f6b73',
         'hillshade-accent-color': '#0d1a22',
@@ -78,8 +95,14 @@ export function styleFor(basemap, showRelief) {
     });
   }
 
-  // Sin glyphs/sprite: no dibujamos etiquetas via style, asi evitamos una
-  // dependencia de red extra.
+  // Fronteras y toponimos al final: van sobre todo lo demas.
+  layers.push({
+    id: 'reference',
+    type: 'raster',
+    source: 'sidif-reference',
+    paint: { 'raster-opacity': 0.85 }
+  });
+
   return { version: 8, sources, layers };
 }
 
@@ -91,10 +114,12 @@ function markerEl(alert, pulse) {
   const wrap = el('div', { style: { position: 'relative', width: '0', height: '0', cursor: 'pointer' } });
   wrap.title = `${alert.region} · ${alert.distrito} · ${alert.frp} MW`;
 
+  // Halo ceñido: sobre el satelital un halo ancho y difuso embarra la textura
+  // del terreno en vez de destacar el foco.
   const halo = el('div', {
     style: {
       position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
-      width: `${size * 2.5}px`, height: `${size * 2.5}px`, borderRadius: '50%',
+      width: `${size * 1.7}px`, height: `${size * 1.7}px`, borderRadius: '50%',
       background: sev.soft, pointerEvents: 'none'
     }
   });
@@ -106,8 +131,10 @@ function markerEl(alert, pulse) {
     style: {
       position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
       width: `${size}px`, height: `${size}px`, borderRadius: '50%', background: sev.color,
-      boxShadow: `0 0 0 1.5px rgba(0,0,0,.55),0 0 14px ${sev.color}`,
-      border: '1.5px solid rgba(255,255,255,.85)'
+      // Anillo oscuro + borde blanco: el foco se recorta igual de limpio sobre
+      // selva verde clara que sobre roca oscura.
+      boxShadow: `0 0 0 1.5px rgba(0,0,0,.7),0 0 8px ${sev.color}`,
+      border: '1.5px solid #fff'
     }
   });
 
@@ -124,7 +151,7 @@ function markerEl(alert, pulse) {
  * @param {(id:number)=>void} [opts.onSelect]
  * @returns {{el: HTMLElement, destroy: Function}}
  */
-export function MapView({ alerts = [], basemap = 'Oscuro', showRelief = true, pulse = true, onSelect } = {}) {
+export function MapView({ alerts = [], basemap = 'Satélite', showRelief = true, pulse = true, onSelect } = {}) {
   const host = el('div.sid-map');
 
   const root = el('div.sid-panel-map', [

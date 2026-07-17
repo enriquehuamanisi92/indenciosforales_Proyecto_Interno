@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="image-slot.js"></script>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
+<link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="sidif-map.js"></script>
+<style>
+  html,body{margin:0;background:#0a0d11}
+  /* --- MapLibre: integración con la paleta SIDIF --- */
+  #sidif-map{position:absolute;inset:0}
+  #sidif-map .maplibregl-canvas{outline:none}
+  #sidif-map .maplibregl-ctrl-attrib{
+    background:rgba(10,13,17,.72);border-radius:6px;
+    font-family:'IBM Plex Mono',monospace;font-size:9px}
+  #sidif-map .maplibregl-ctrl-attrib a{color:#7a828c}
+  #sidif-map .maplibregl-ctrl-attrib-button{background-color:rgba(255,255,255,.5)}
+  #sidif-map .maplibregl-cooperative-gesture-screen{
+    background:rgba(7,10,14,.72);backdrop-filter:blur(3px);
+    font-family:'IBM Plex Sans',sans-serif;font-size:13px}
+  @media (prefers-reduced-motion:reduce){
+    #sidif-map .maplibregl-marker *{animation:none!important}
+  }
+  *{box-sizing:border-box}
+  body{font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#e7eaed}
+  a{color:#34d1b7;text-decoration:none}
+  a:hover{color:#5fe0ca}
+  button{font-family:inherit}
+  @keyframes sidPulse{0%{transform:translate(-50%,-50%) scale(.7);opacity:.85}70%{opacity:0}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
+  @keyframes sidBlink{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes sidSpin{to{transform:rotate(360deg)}}
+  @keyframes sidScan{0%{transform:translateY(-100%)}100%{transform:translateY(3200%)}}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</helmet>
+<div style="display:flex;height:100vh;width:100%;overflow:hidden;background:#0a0d11">
+
+  <!-- ============ NAV RAIL ============ -->
+  <aside style="width:76px;flex:none;background:#0c0f14;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px">
+    <button onClick="{{ goDash }}" style="{{ navDashStyle }}">
+      <svg width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="1" width="7" height="7" rx="1.5" fill="{{ navDashC }}"></rect><rect x="10" y="1" width="7" height="7" rx="1.5" fill="{{ navDashC }}"></rect><rect x="1" y="10" width="7" height="7" rx="1.5" fill="{{ navDashC }}"></rect><rect x="10" y="10" width="7" height="7" rx="1.5" fill="{{ navDashC }}"></rect></svg>
+      <span>Panel</span>
+    </button>
+    <button onClick="{{ goDet }}" style="{{ navDetStyle }}">
+      <svg width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="2.5" width="16" height="13" rx="2" fill="none" stroke="{{ navDetC }}" stroke-width="1.5"></rect><line x1="9" y1="2.5" x2="9" y2="15.5" stroke="{{ navDetC }}" stroke-width="1.5"></line></svg>
+      <span>Detección</span>
+    </button>
+    <button onClick="{{ goClf }}" style="{{ navClfStyle }}">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="{{ navClfC }}" stroke-width="1.5" stroke-linecap="round"><path d="M2 6V3.5A1.5 1.5 0 0 1 3.5 2H6"></path><path d="M16 6V3.5A1.5 1.5 0 0 0 14.5 2H12"></path><path d="M2 12v2.5A1.5 1.5 0 0 0 3.5 16H6"></path><path d="M16 12v2.5A1.5 1.5 0 0 1 14.5 16H12"></path><circle cx="9" cy="9" r="2.3" fill="{{ navClfC }}" stroke="none"></circle></svg>
+      <span>Clasificador</span>
+    </button>
+    <button onClick="{{ goMet }}" style="{{ navMetStyle }}">
+      <svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="9.5" width="3.4" height="6.5" rx="1" fill="{{ navMetC }}"></rect><rect x="7.3" y="5" width="3.4" height="11" rx="1" fill="{{ navMetC }}"></rect><rect x="12.6" y="2" width="3.4" height="14" rx="1" fill="{{ navMetC }}"></rect></svg>
+      <span>Métricas</span>
+    </button>
+    <div style="margin-top:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:#3f4750;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:1px;padding-bottom:4px">UTP · v2.4.1</div>
+  </aside>
+
+  <!-- ============ MAIN COLUMN ============ -->
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+
+    <!-- TOP BAR -->
+    <header style="display:flex;align-items:center;gap:22px;height:58px;flex:none;padding:0 20px;background:#0f1318;border-bottom:1px solid rgba(255,255,255,.08)">
+      <div style="display:flex;align-items:center;gap:11px">
+        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ff7a1a,#ff453a);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(255,69,58,.35)">
+          <svg width="17" height="17" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5" fill="#fff" opacity=".92"></circle><circle cx="8" cy="9.3" r="2.3" fill="#ff453a"></circle></svg>
+        </div>
+        <div style="line-height:1.1">
+          <div style="font-weight:700;font-size:14.5px;letter-spacing:.3px;color:#f2f4f6">SIDIF-Andes</div>
+          <div style="font-size:9px;color:#626a74;letter-spacing:.5px;text-transform:uppercase">Detección inteligente de incendios forestales</div>
+        </div>
+      </div>
+      <div style="width:1px;height:30px;background:rgba(255,255,255,.08)"></div>
+      <div style="display:flex;align-items:center;gap:26px">
+        <div style="display:flex;align-items:center;gap:9px">
+          <span style="width:7px;height:7px;border-radius:50%;background:#34d1b7;box-shadow:0 0 9px #34d1b7;animation:sidBlink 2s infinite"></span>
+          <div style="line-height:1.2"><div style="font-size:9.5px;color:#626a74;text-transform:uppercase;letter-spacing:.5px">Última pasada</div><div style="font-size:12.5px;color:#c8cdd3;font-family:'IBM Plex Mono',monospace">14:32 · hace 8 min</div></div>
+        </div>
+        <div style="line-height:1.2">
+          <div style="font-size:9.5px;color:#626a74;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Plataformas activas</div>
+          <div style="display:flex;gap:5px">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#9fd8cf;background:rgba(52,209,183,.1);border:1px solid rgba(52,209,183,.22);padding:1.5px 6px;border-radius:4px">MODIS</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#9fd8cf;background:rgba(52,209,183,.1);border:1px solid rgba(52,209,183,.22);padding:1.5px 6px;border-radius:4px">VIIRS</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#9fd8cf;background:rgba(52,209,183,.1);border:1px solid rgba(52,209,183,.22);padding:1.5px 6px;border-radius:4px">Sentinel-2</span>
+          </div>
+        </div>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+        <div style="display:flex;align-items:center;gap:11px;padding:7px 15px;background:rgba(255,69,58,.09);border:1px solid rgba(255,69,58,.25);border-radius:9px">
+          <span style="width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 11px #ff453a;animation:sidBlink 1.5s infinite"></span>
+          <div style="font-size:11.5px;color:#9aa2ac"><span style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;color:#ff6a5a">3</span> críticas · <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#e7eaed">23</span> activas</div>
+        </div>
+        <div style="width:33px;height:33px;border-radius:50%;background:#1c222a;border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#9aa2ac;font-family:'IBM Plex Mono',monospace">OP</div>
+      </div>
+    </header>
+
+    <!-- SCREENS -->
+    <div style="flex:1;min-height:0;display:flex;flex-direction:column">
+
+      <!-- ========== DASHBOARD ========== -->
+      <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 18px 6px">
+          <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+            <div style="position:relative;background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;overflow:hidden">
+              <div style="position:relative;font-size:10.5px;color:#8a929c;text-transform:uppercase;letter-spacing:.6px">{{ k.label }}</div>
+              <div style="display:flex;align-items:baseline;gap:6px;margin-top:9px">
+                <span style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:29px;color:#f2f4f6;line-height:1">{{ k.value }}</span>
+                <span style="font-size:12px;color:#8a929c">{{ k.unit }}</span>
+              </div>
+              <div style="{{ k.deltaStyle }}">{{ k.delta }}</div>
+              <div style="{{ k.accentStyle }}"></div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 18px 18px">
+          <!-- MAP -->
+          <div style="flex:1;min-width:0;position:relative;background:radial-gradient(130% 100% at 50% 28%,#0e1620,#070a0e 72%);border:1px solid rgba(255,255,255,.09);border-radius:13px;overflow:hidden">
+            <!-- Mapa real: MapLibre GL monta aquí por id (el runtime no soporta ref). -->
+            <div id="sidif-map"></div>
+            <sc-if value="{{ mapError }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;padding:24px;pointer-events:none">
+                <div style="font-size:13px;color:#c8cdd3;font-weight:500">No se pudo cargar el mapa base</div>
+                <div style="font-size:11.5px;color:#7a828c;max-width:260px;line-height:1.5">{{ mapErrorMsg }}</div>
+              </div>
+            </sc-if>
+
+            <div style="position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;background:rgba(10,13,17,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:6px 11px">
+              <span style="width:6px;height:6px;border-radius:50%;background:#34d1b7;animation:sidBlink 2s infinite"></span>
+              <span style="font-size:11px;color:#c8cdd3;letter-spacing:.3px">Perú · vertiente oriental andina</span>
+            </div>
+
+            <!-- legend -->
+            <div style="position:absolute;left:14px;bottom:14px;background:rgba(10,13,17,.82);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:11px 13px">
+              <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#8a929c;margin-bottom:8px">Intensidad radiativa · FRP</div>
+              <div style="width:184px;height:8px;border-radius:5px;background:linear-gradient(90deg,#d8c24a,#f5a524,#ff7a1a,#ff453a)"></div>
+              <div style="display:flex;justify-content:space-between;margin-top:5px;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#7a828c"><span>0</span><span>30</span><span>80</span><span>200</span><span>+ MW</span></div>
+            </div>
+
+            <!-- controls -->
+            <div style="position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px">
+              <div style="width:32px;height:32px;border-radius:8px;background:rgba(18,23,28,.9);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#9aa2ac;font-size:17px;cursor:pointer">+</div>
+              <div style="width:32px;height:32px;border-radius:8px;background:rgba(18,23,28,.9);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#9aa2ac;font-size:17px;cursor:pointer">−</div>
+              <div style="width:32px;height:32px;border-radius:8px;background:rgba(18,23,28,.9);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#9aa2ac" stroke-width="1.4"><path d="M8 2 2 5l6 3 6-3-6-3Z"></path><path d="M2 8l6 3 6-3M2 11l6 3 6-3"></path></svg></div>
+            </div>
+            <div style="position:absolute;right:14px;bottom:14px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#7a828c;background:rgba(10,13,17,.72);padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.08)">EPSG:32718 · zoom 6</div>
+          </div>
+
+          <!-- ALERTS PANEL -->
+          <div style="width:384px;flex:none;display:flex;flex-direction:column;background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:13px;overflow:hidden">
+            <div style="padding:14px 15px 12px;border-bottom:1px solid rgba(255,255,255,.07)">
+              <div style="display:flex;align-items:center;gap:9px">
+                <span style="width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 10px #ff453a"></span>
+                <h2 style="margin:0;font-size:14px;font-weight:600;color:#f2f4f6">Alertas activas</h2>
+                <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7a828c">priorizadas por FRP</span>
+              </div>
+              <div style="display:flex;gap:7px;margin-top:12px">
+                <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+                  <button onClick="{{ f.onClick }}" style="{{ f.btnStyle }}">{{ f.label }}<span style="font-family:'IBM Plex Mono',monospace;opacity:.75">{{ f.n }}</span></button>
+                </sc-for>
+              </div>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;padding:11px;display:flex;flex-direction:column;gap:8px">
+              <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ true }}">
+                <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="6">
+                  <button onClick="{{ a.onClick }}" style="{{ a.cardStyle }}">
+                    <div style="{{ a.barStyle }}"></div>
+                    <div style="flex:1;min-width:0">
+                      <div style="display:flex;align-items:baseline;gap:6px">
+                        <span style="font-weight:600;font-size:13px;color:#e7eaed">{{ a.region }}</span>
+                        <span style="font-size:12px;color:#8a929c">· {{ a.dist }}</span>
+                        <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#626a74">{{ a.time }}</span>
+                      </div>
+                      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7a828c;margin-top:3px">{{ a.coord }}</div>
+                      <div style="display:flex;align-items:center;gap:8px;margin-top:9px">
+                        <span style="{{ a.frpBadgeStyle }}">{{ a.frpText }}</span>
+                        <span style="font-size:10px;color:#8a929c;border:1px solid rgba(255,255,255,.1);padding:2px 6px;border-radius:5px;font-family:'IBM Plex Mono',monospace">{{ a.plat }}</span>
+                        <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+                          <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#626a74">p</span>
+                          <div style="width:44px;height:5px;background:rgba(255,255,255,.09);border-radius:3px;overflow:hidden"><div style="{{ a.probFillStyle }}"></div></div>
+                          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c8cdd3">{{ a.probStr }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </sc-for>
+              </sc-if>
+              <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ true }}" invert>
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:48px 20px;text-align:center">
+                  <div style="width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(52,209,183,.35);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#34d1b7" stroke-width="1.8"><path d="M4 10.5 8 14.5 16 5.5"></path></svg></div>
+                  <div style="font-size:13px;color:#c8cdd3;font-weight:500">Sin alertas en este filtro</div>
+                  <div style="font-size:11.5px;color:#7a828c;max-width:220px;line-height:1.5">No hay focos que cumplan el criterio seleccionado en la última pasada satelital.</div>
+                </div>
+              </sc-if>
+            </div>
+            <div style="padding:10px 15px;border-top:1px solid rgba(255,255,255,.07);font-family:'IBM Plex Mono',monospace;font-size:10px;color:#626a74;display:flex;justify-content:space-between">
+              <span>Actualizado 14:32:11</span><span>umbral CNN ≥ 0.52</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ========== DETALLE ========== -->
+      <sc-if value="{{ isDetalle }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:18px 22px 28px">
+        <div style="display:flex;align-items:center;gap:15px;margin-bottom:18px">
+          <button onClick="{{ goDash }}" style="display:flex;align-items:center;gap:7px;padding:7px 13px;background:#14181d;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#c8cdd3;font-size:12px;cursor:pointer">← Alertas</button>
+          <div>
+            <div style="display:flex;align-items:center;gap:11px">
+              <span style="{{ sel.sevPillStyle }}">{{ sel.sevLabel }}</span>
+              <h1 style="margin:0;font-size:20px;font-weight:600;color:#f2f4f6">{{ sel.region }} — {{ sel.dist }}</h1>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#7a828c;margin-top:5px">{{ sel.coord }} · parche 256×256</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#c8cdd3">{{ sel.detId }}</div>
+            <div style="font-size:11px;color:#7a828c;margin-top:3px">{{ sel.plat }} · {{ sel.frpText }}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">
+              <span style="font-size:12.5px;font-weight:600;color:#e7eaed">RGB · color verdadero</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8a929c;background:rgba(255,255,255,.06);padding:2px 7px;border-radius:5px">B4·B3·B2</span>
+            </div>
+            <div style="position:relative;aspect-ratio:1/1;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">
+              <image-slot id="det-rgb" shape="rect" placeholder="Parche RGB 256×256"></image-slot>
+              <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:12.5% 12.5%"></div>
+            </div>
+            <div style="font-size:11px;color:#7a828c;margin-top:9px;line-height:1.4">Reflectancia visible. El humo y la cicatriz de quema son difíciles de distinguir de la sombra orográfica.</div>
+          </div>
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">
+              <span style="font-size:12.5px;font-weight:600;color:#e7eaed">Falso color · NIR-SWIR</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#ffb27a;background:rgba(255,122,26,.12);padding:2px 7px;border-radius:5px">B12·B8·B4</span>
+            </div>
+            <div style="position:relative;aspect-ratio:1/1;border-radius:9px;overflow:hidden;border:1px solid rgba(255,122,26,.2)">
+              <image-slot id="det-fc" shape="rect" placeholder="Composición falso color NIR-SWIR"></image-slot>
+              <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:12.5% 12.5%"></div>
+            </div>
+            <div style="font-size:11px;color:#7a828c;margin-top:9px;line-height:1.4">El SWIR realza el frente activo de fuego (tonos rojo-naranja) y la vegetación quemada frente a la sana.</div>
+          </div>
+        </div>
+
+        <!-- probability -->
+        <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:17px 18px;margin-top:14px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:15px">
+            <span style="font-size:12.5px;font-weight:600;color:#e7eaed">Probabilidad del modelo · CNN</span>
+            <span style="{{ sel.verdictStyle }}">{{ sel.verdictLabel }}</span>
+            <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:600;color:#f2f4f6">{{ sel.probStr }}</span>
+          </div>
+          <div style="position:relative;height:16px;background:rgba(255,255,255,.06);border-radius:8px;overflow:hidden">
+            <div style="{{ sel.fillStyle }}"></div>
+          </div>
+          <div style="position:relative;height:22px;margin-top:2px">
+            <div style="position:absolute;left:0;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#626a74">0.0</div>
+            <div style="position:absolute;left:52%;transform:translateX(-50%);text-align:center">
+              <div style="width:1px;height:8px;background:#34d1b7;margin:0 auto"></div>
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#34d1b7;white-space:nowrap;margin-top:2px">umbral óptimo 0.52</div>
+            </div>
+            <div style="position:absolute;right:0;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#626a74">1.0</div>
+          </div>
+        </div>
+
+        <!-- metadata -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px">
+          <sc-for list="{{ selMeta }}" as="md" hint-placeholder-count="6">
+            <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 15px">
+              <div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">{{ md.label }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#e7eaed;margin-top:7px">{{ md.value }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <!-- actions -->
+        <div style="display:flex;gap:11px;margin-top:18px">
+          <button style="display:flex;align-items:center;gap:8px;padding:11px 20px;background:rgba(52,209,183,.14);border:1px solid rgba(52,209,183,.4);border-radius:9px;color:#5fe0ca;font-size:13px;font-weight:600;cursor:pointer">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#5fe0ca" stroke-width="1.8"><path d="M3 8.5 6.5 12 13 4"></path></svg>Confirmar incendio
+          </button>
+          <button style="padding:11px 20px;background:#14181d;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#c8cdd3;font-size:13px;font-weight:500;cursor:pointer">Descartar falso positivo</button>
+          <button style="display:flex;align-items:center;gap:8px;margin-left:auto;padding:11px 20px;background:rgba(255,69,58,.14);border:1px solid rgba(255,69,58,.4);border-radius:9px;color:#ff8272;font-size:13px;font-weight:600;cursor:pointer">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#ff8272" stroke-width="1.8"><path d="M8 1.5 15 14H1L8 1.5Z"></path><path d="M8 6.5v3.5M8 12h.01"></path></svg>Escalar a despacho
+          </button>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ========== CLASIFICADOR ========== -->
+      <sc-if value="{{ isClasificador }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:18px 22px 28px">
+        <div style="margin-bottom:18px">
+          <h1 style="margin:0;font-size:20px;font-weight:600;color:#f2f4f6">Clasificador · demo interactiva</h1>
+          <div style="font-size:12.5px;color:#8a929c;margin-top:5px">Carga un parche satelital 256×256 y ejecuta la red neuronal convolucional entrenada.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:14px;align-items:start">
+          <!-- input -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px">
+            <div style="font-size:12px;font-weight:600;color:#e7eaed;margin-bottom:12px">Entrada · parche satelital</div>
+            <div style="position:relative;max-width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1.5px dashed rgba(255,255,255,.16)">
+              <image-slot id="clf-input" shape="rect" placeholder="Arrastra una imagen 256×256 o haz clic para cargar"></image-slot>
+              <sc-if value="{{ clfProc }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden"><div style="position:absolute;left:0;right:0;height:3%;background:linear-gradient(180deg,transparent,rgba(52,209,183,.55),transparent);animation:sidScan 1.6s linear infinite"></div></div>
+              </sc-if>
+              <sc-if value="{{ clfDone }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 34% 66%,rgba(255,69,58,.72),rgba(255,122,26,.32) 22%,transparent 46%),radial-gradient(circle at 42% 58%,rgba(245,165,36,.4),transparent 40%),radial-gradient(circle at 58% 44%,rgba(255,69,58,.22),transparent 32%)"></div>
+                <div style="position:absolute;left:10px;bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#ffd6c2;background:rgba(0,0,0,.55);padding:4px 9px;border-radius:6px;pointer-events:none">Grad-CAM · mapa de activación</div>
+              </sc-if>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:14px">
+              <button onClick="{{ startClf }}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px;background:linear-gradient(135deg,#ff7a1a,#ff5a2a);border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 0 16px rgba(255,90,42,.3)">
+                <sc-if value="{{ clfProc }}" hint-placeholder-val="{{ false }}"><span style="width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sidSpin .7s linear infinite"></span></sc-if>
+                Ejecutar análisis
+              </button>
+              <button onClick="{{ resetClf }}" style="padding:11px 18px;background:#14181d;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#c8cdd3;font-size:13px;cursor:pointer">Reiniciar</button>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#626a74;margin-top:11px;text-align:center">GeoTIFF · JPEG · PNG · máx 25 MB · reproyectado a 20 m/px</div>
+          </div>
+
+          <!-- pipeline + result -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;min-height:360px">
+            <sc-if value="{{ clfIdle }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:320px;gap:14px;text-align:center">
+                <div style="width:56px;height:56px;border-radius:14px;border:1.5px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5b636d" stroke-width="1.6" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
+                <div style="font-size:13.5px;color:#c8cdd3;font-weight:500">Esperando parche satelital</div>
+                <div style="font-size:12px;color:#7a828c;max-width:280px;line-height:1.55">Carga una imagen y ejecuta el análisis para ver la inferencia de la CNN, el veredicto y el mapa de activación.</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ clfBusy }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size:12px;font-weight:600;color:#e7eaed;margin-bottom:15px">Canal de procesamiento</div>
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <sc-for list="{{ clfStages }}" as="s" hint-placeholder-count="3">
+                  <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 13px;background:#14181d;border:1px solid rgba(255,255,255,.06);border-radius:10px">
+                    <div style="{{ s.numStyle }}">{{ s.num }}</div>
+                    <div style="flex:1;min-width:0">
+                      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:500;color:#e7eaed">{{ s.label }}</span><span style="margin-left:auto;{{ s.statusStyle }}">{{ s.statusLabel }}</span></div>
+                      <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#7a828c;margin-top:4px">{{ s.sub }}</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ clfDone }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:15px;padding:16px;background:rgba(255,69,58,.08);border:1px solid rgba(255,69,58,.3);border-radius:11px">
+                  <div style="display:flex;align-items:center;gap:11px">
+                    <span style="width:9px;height:9px;border-radius:50%;background:#ff453a;box-shadow:0 0 12px #ff453a"></span>
+                    <span style="font-size:15px;font-weight:700;color:#ff6a5a;letter-spacing:.4px">INCENDIO DETECTADO</span>
+                    <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;color:#f2f4f6">0.973</span>
+                  </div>
+                  <div style="font-size:11.5px;color:#c39a92;margin-top:8px">Supera el umbral óptimo (0.52) con alto margen de confianza.</div>
+                  <div style="height:8px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden;margin-top:12px"><div style="width:97.3%;height:100%;background:linear-gradient(90deg,#ff7a1a,#ff453a);border-radius:5px"></div></div>
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px">
+                    <div style="background:rgba(0,0,0,.25);border-radius:8px;padding:10px 11px"><div style="font-size:9.5px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px">Focos estimados</div><div style="font-family:'IBM Plex Mono',monospace;font-size:16px;color:#e7eaed;margin-top:5px">2</div></div>
+                    <div style="background:rgba(0,0,0,.25);border-radius:8px;padding:10px 11px"><div style="font-size:9.5px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px">Área activada</div><div style="font-family:'IBM Plex Mono',monospace;font-size:16px;color:#e7eaed;margin-top:5px">63 %</div></div>
+                    <div style="background:rgba(0,0,0,.25);border-radius:8px;padding:10px 11px"><div style="font-size:9.5px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px">Confianza esp.</div><div style="font-size:14px;color:#5fe0ca;margin-top:6px;font-weight:600">Alta</div></div>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ========== METRICAS ========== -->
+      <sc-if value="{{ isMetricas }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:18px 22px 28px">
+        <div style="margin-bottom:16px">
+          <h1 style="margin:0;font-size:20px;font-weight:600;color:#f2f4f6">Métricas del modelo</h1>
+          <div style="font-size:12.5px;color:#8a929c;margin-top:5px">CNN evaluada sobre 2 570 parches de validación · 4 regiones andinas · junio 2026.</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:11px;margin-bottom:14px">
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">Exactitud</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#5fe0ca;margin-top:8px">96.17%</div></div>
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">F1-Score</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#e7eaed;margin-top:8px">0.9521</div></div>
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">Precisión</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#e7eaed;margin-top:8px">0.9535</div></div>
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">Sensibilidad</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#e7eaed;margin-top:8px">0.9569</div></div>
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">AUC-ROC</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#5fe0ca;margin-top:8px">0.9751</div></div>
+          <div style="background:#13171c;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:13px 14px"><div style="font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.5px">AUC-PR</div><div style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#e7eaed;margin-top:8px">0.9423</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:minmax(360px,1fr) 1.15fr;gap:14px;margin-bottom:14px">
+          <!-- confusion -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:17px">
+            <div style="font-size:12.5px;font-weight:600;color:#e7eaed;margin-bottom:15px">Matriz de confusión</div>
+            <div style="display:grid;grid-template-columns:80px 1fr 1fr;gap:8px;align-items:stretch">
+              <div></div>
+              <div style="text-align:center;font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px;padding-bottom:2px">Pred. Fuego</div>
+              <div style="text-align:center;font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px;padding-bottom:2px">Pred. No fuego</div>
+              <div style="display:flex;align-items:center;justify-content:flex-end;font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px;text-align:right;line-height:1.3">Real<br>Fuego</div>
+              <div style="{{ cmTP.cellStyle }}"><div style="{{ cmTP.valStyle }}">{{ cmTP.val }}</div><div style="font-size:10.5px;color:#9aa2ac;margin-top:5px">{{ cmTP.label }}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#626a74;margin-top:2px">{{ cmTP.sub }}</div></div>
+              <div style="{{ cmFN.cellStyle }}"><div style="{{ cmFN.valStyle }}">{{ cmFN.val }}</div><div style="font-size:10.5px;color:#9aa2ac;margin-top:5px">{{ cmFN.label }}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#626a74;margin-top:2px">{{ cmFN.sub }}</div></div>
+              <div style="display:flex;align-items:center;justify-content:flex-end;font-size:10px;color:#8a929c;text-transform:uppercase;letter-spacing:.4px;text-align:right;line-height:1.3">Real<br>No fuego</div>
+              <div style="{{ cmFP.cellStyle }}"><div style="{{ cmFP.valStyle }}">{{ cmFP.val }}</div><div style="font-size:10.5px;color:#9aa2ac;margin-top:5px">{{ cmFP.label }}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#626a74;margin-top:2px">{{ cmFP.sub }}</div></div>
+              <div style="{{ cmTN.cellStyle }}"><div style="{{ cmTN.valStyle }}">{{ cmTN.val }}</div><div style="font-size:10.5px;color:#9aa2ac;margin-top:5px">{{ cmTN.label }}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#626a74;margin-top:2px">{{ cmTN.sub }}</div></div>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:14px;font-size:11px;color:#7a828c">
+              <span style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:rgba(52,209,183,.5)"></span>Aciertos 2 420</span>
+              <span style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:rgba(255,122,26,.5)"></span>Errores 150</span>
+            </div>
+          </div>
+
+          <!-- ROC + PR -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:17px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-size:12.5px;font-weight:600;color:#e7eaed">Curva ROC</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5fe0ca">AUC 0.9751</span></div>
+              <svg viewBox="0 0 256 256" style="width:100%;height:auto">
+                <line x1="28" y1="228" x2="228" y2="228" stroke="rgba(255,255,255,.15)" stroke-width="1"></line>
+                <line x1="28" y1="228" x2="28" y2="28" stroke="rgba(255,255,255,.15)" stroke-width="1"></line>
+                <line x1="28" y1="228" x2="228" y2="28" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="4 4"></line>
+                <path d="M28,228 L30,128 L34,90 L38,66 L44,50 L54,42 L70,36 L100,32 L150,29 L228,28 L228,228 Z" fill="rgba(52,209,183,.13)"></path>
+                <path d="M28,228 L30,128 L34,90 L38,66 L44,50 L54,42 L70,36 L100,32 L150,29 L228,28" fill="none" stroke="#34d1b7" stroke-width="2"></path>
+                <circle cx="40" cy="58" r="3.5" fill="#34d1b7" stroke="#0f1319" stroke-width="1.5"></circle>
+                <text x="128" y="250" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#626a74">Tasa falsos positivos</text>
+                <text x="12" y="128" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#626a74" transform="rotate(-90 12 128)">Tasa verdaderos positivos</text>
+              </svg>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-size:12.5px;font-weight:600;color:#e7eaed">Precisión-Recall</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9fd8cf">AUC 0.9423</span></div>
+              <svg viewBox="0 0 256 256" style="width:100%;height:auto">
+                <line x1="28" y1="228" x2="228" y2="228" stroke="rgba(255,255,255,.15)" stroke-width="1"></line>
+                <line x1="28" y1="228" x2="28" y2="28" stroke="rgba(255,255,255,.15)" stroke-width="1"></line>
+                <path d="M28,228 L28,28 L68,30 L108,32 L148,34 L178,38 L198,44 L212,51 L222,67 L228,110 L228,228 Z" fill="rgba(52,209,183,.1)"></path>
+                <path d="M28,28 L68,30 L108,32 L148,34 L178,38 L198,44 L212,51 L222,67 L228,110" fill="none" stroke="#5fbfae" stroke-width="2"></path>
+                <circle cx="212" cy="48" r="3.5" fill="#5fbfae" stroke="#0f1319" stroke-width="1.5"></circle>
+                <text x="128" y="250" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#626a74">Recall</text>
+                <text x="12" y="128" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#626a74" transform="rotate(-90 12 128)">Precisión</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <!-- regional -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:17px">
+            <div style="font-size:12.5px;font-weight:600;color:#e7eaed;margin-bottom:16px">Desempeño por región · F1-Score</div>
+            <div style="display:flex;flex-direction:column;gap:15px">
+              <sc-for list="{{ regions }}" as="r" hint-placeholder-count="4">
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span style="font-size:13px;color:#e7eaed">{{ r.name }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#c8cdd3">{{ r.f1Str }}</span></div>
+                  <div style="height:8px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden"><div style="{{ r.barStyle }}"></div></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#626a74;margin-top:16px">escala 0.90 – 0.97 · Cajamarca penalizada por nubosidad amazónica</div>
+          </div>
+          <!-- altitude -->
+          <div style="background:#0f1319;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:17px">
+            <div style="font-size:12.5px;font-weight:600;color:#e7eaed;margin-bottom:6px">Desempeño por rango altitudinal</div>
+            <div style="font-size:11px;color:#7a828c;margin-bottom:14px">F1-Score según elevación del parche (msnm)</div>
+            <div style="display:flex;align-items:flex-end;gap:14px;height:150px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.1)">
+              <sc-for list="{{ altBars }}" as="b" hint-placeholder-count="5">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px">
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#c8cdd3">{{ b.f1Str }}</span>
+                  <div style="width:100%;height:100%;display:flex;align-items:flex-end"><div style="{{ b.barStyle }}"></div></div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:14px;padding:0 4px;margin-top:8px">
+              <sc-for list="{{ altBars }}" as="b" hint-placeholder-count="5">
+                <div style="flex:1;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9px;color:#7a828c;line-height:1.3">{{ b.range }}</div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;basemap&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Oscuro&quot;,&quot;Terreno&quot;,&quot;Satélite&quot;],&quot;default&quot;:&quot;Oscuro&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mapa&quot;},&quot;showRelief&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Mapa&quot;},&quot;pulseCritical&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Mapa&quot;}}">
+class Component extends DCLogic {
+  state = { screen:'dashboard', selectedId:1, filter:'todas', clf:'idle', clfStage:0, mapError:'' };
+
+  // ---------------------------------------------------------------- MapLibre
+  // El runtime no expone `ref`, así que montamos por id. El contenedor solo
+  // existe cuando screen==='dashboard', por eso montamos/desmontamos en
+  // didMount + didUpdate en vez de una sola vez.
+
+  mountMap = () => {
+    if (this._map || this.state.screen !== 'dashboard') return;
+    const el = document.getElementById('sidif-map');
+    if (!el) return;
+    this._mounting = true;
+    window.SidifMap.ensure().then(() => {
+      // La pantalla pudo cambiar mientras cargaba el CDN.
+      if (this._dead || this.state.screen !== 'dashboard') { this._mounting = false; return; }
+      const host = document.getElementById('sidif-map');
+      if (!host || this._map) { this._mounting = false; return; }
+      this._map = window.SidifMap.create(host, {
+        basemap: this.props.basemap || 'Oscuro',
+        showRelief: this.props.showRelief !== false
+      });
+      this._mapBasemap = this.props.basemap || 'Oscuro';
+      this._mapRelief = this.props.showRelief !== false;
+      this._map.once('load', this.syncMarkers);
+      this._mounting = false;
+    }).catch(e => {
+      this._mounting = false;
+      if (!this._dead) this.setState({ mapError: e.message || 'Error desconocido' });
+    });
+  };
+
+  unmountMap = () => {
+    (this._markers||[]).forEach(m => m.remove());
+    this._markers = [];
+    if (this._map) { this._map.remove(); this._map = null; }
+  };
+
+  /** Reproyecta los focos: MapLibre posiciona por lat/lon, no por top/left. */
+  syncMarkers = () => {
+    if (!this._map || !window.maplibregl) return;
+    (this._markers||[]).forEach(m => m.remove());
+    this._markers = [];
+    const pulse = this.props.pulseCritical ?? true;
+    this.ALERTS.map(a => this.fmt(a)).forEach(a => {
+      const el = window.SidifMap.markerEl(a, pulse);
+      el.addEventListener('click', () => this.select(a.id));
+      const mk = new window.maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat([a.lon, a.lat])
+        .addTo(this._map);
+      this._markers.push(mk);
+    });
+  };
+
+  componentDidMount(){ this.mountMap(); }
+
+  componentDidUpdate(){
+    if (this.state.screen === 'dashboard') {
+      if (!this._map && !this._mounting) { this.mountMap(); return; }
+      if (!this._map) return;
+      // El basemap/relieve son props del editor: reconstruir el style al vuelo.
+      const bm = this.props.basemap || 'Oscuro';
+      const rel = this.props.showRelief !== false;
+      if (bm !== this._mapBasemap || rel !== this._mapRelief) {
+        this._mapBasemap = bm; this._mapRelief = rel;
+        this._map.setStyle(window.SidifMap.styleFor(bm, rel));
+      }
+      this._map.resize();
+    } else if (this._map) {
+      this.unmountMap();
+    }
+  }
+
+  ALERTS = [
+    {id:1,region:'Junín',dist:'Satipo',lat:-11.25,lon:-74.64,frp:247,time:'14:32',prob:0.98,plat:'VIIRS',alt:1050,ndvi:0.19,temp:58,top:44,left:41},
+    {id:2,region:'Cusco',dist:'La Convención',lat:-12.86,lon:-72.69,frp:189,time:'13:58',prob:0.96,plat:'MODIS',alt:1180,ndvi:0.22,temp:51,top:75,left:54},
+    {id:3,region:'Ayacucho',dist:'Huanta',lat:-12.93,lon:-74.25,frp:132,time:'14:10',prob:0.94,plat:'Sentinel-2',alt:2680,ndvi:0.24,temp:47,top:70,left:45},
+    {id:4,region:'Cajamarca',dist:'Jaén',lat:-5.71,lon:-78.81,frp:76,time:'12:44',prob:0.89,plat:'VIIRS',alt:780,ndvi:0.28,temp:42,top:15,left:29},
+    {id:5,region:'Junín',dist:'Chanchamayo',lat:-11.05,lon:-75.32,frp:58,time:'13:20',prob:0.86,plat:'MODIS',alt:1450,ndvi:0.31,temp:39,top:41,left:35},
+    {id:6,region:'Cusco',dist:'Calca',lat:-13.32,lon:-71.95,frp:41,time:'14:22',prob:0.79,plat:'VIIRS',alt:2960,ndvi:0.33,temp:36,top:79,left:58},
+    {id:7,region:'Ayacucho',dist:'La Mar',lat:-12.99,lon:-73.95,frp:28,time:'11:55',prob:0.72,plat:'Sentinel-2',alt:3120,ndvi:0.35,temp:33,top:68,left:43},
+    {id:8,region:'Cajamarca',dist:'San Ignacio',lat:-5.14,lon:-79.00,frp:19,time:'14:05',prob:0.63,plat:'MODIS',alt:1320,ndvi:0.37,temp:31,top:11,left:27}
+  ];
+
+  sevOf(f){
+    if(f>=200) return {k:'critico',label:'Crítico',c:'#ff453a',soft:'rgba(255,69,58,.15)'};
+    if(f>=80)  return {k:'alto',label:'Alto',c:'#ff7a1a',soft:'rgba(255,122,26,.14)'};
+    if(f>=30)  return {k:'moderado',label:'Moderado',c:'#f5a524',soft:'rgba(245,165,36,.14)'};
+    return {k:'bajo',label:'Bajo',c:'#d8c24a',soft:'rgba(216,194,74,.13)'};
+  }
+
+  fmt(a){
+    const s=this.sevOf(a.frp);
+    const size=12+Math.min(a.frp,250)/250*22;
+    return {...a,sevK:s.k,sevLabel:s.label,color:s.c,soft:s.soft,
+      coord:Math.abs(a.lat).toFixed(2)+'°S · '+Math.abs(a.lon).toFixed(2)+'°O',
+      frpText:a.frp+' MW',probPct:Math.round(a.prob*100),probStr:a.prob.toFixed(2),
+      altText:a.alt.toLocaleString('es-PE')+' msnm',ndviText:a.ndvi.toFixed(2),tempText:a.temp+' °C',size};
+  }
+
+  setScreen=(s)=>this.setState({screen:s});
+  select=(id)=>this.setState({selectedId:id,screen:'detalle'});
+  setFilter=(f)=>this.setState({filter:f});
+  startClf=()=>{this.clearTimers();this.setState({clf:'processing',clfStage:0});
+    this._t=[setTimeout(()=>this.setState({clfStage:1}),1200),setTimeout(()=>this.setState({clfStage:2}),2500),setTimeout(()=>this.setState({clf:'done',clfStage:3}),3800)];};
+  resetClf=()=>{this.clearTimers();this.setState({clf:'idle',clfStage:0});};
+  clearTimers(){(this._t||[]).forEach(clearTimeout);}
+  componentWillUnmount(){this._dead=true;this.clearTimers();this.unmountMap();}
+
+  renderVals(){
+    const st=this.state, P=this.props;
+    // pulse lo consume syncMarkers(); basemap/relieve los consume componentDidUpdate().
+    const all=this.ALERTS.map(a=>this.fmt(a));
+
+    // La proyección, el contorno y el graticule los aporta ahora MapLibre.
+    // Los marcadores se montan imperativamente en syncMarkers().
+
+    let flist=all;
+    if(st.filter==='criticos') flist=all.filter(a=>a.sevK==='critico');
+    else if(st.filter==='altos') flist=all.filter(a=>a.sevK==='critico'||a.sevK==='alto');
+    const alerts=flist.map(a=>{
+      const act=a.id===st.selectedId;
+      return {...a,
+        cardStyle:{display:'flex',gap:'11px',width:'100%',padding:'11px 12px',background:act?'rgba(255,122,26,.07)':'#10151b',border:'1px solid '+(act?'rgba(255,122,26,.35)':'rgba(255,255,255,.06)'),borderRadius:'10px',cursor:'pointer',textAlign:'left'},
+        barStyle:{width:'3px',borderRadius:'3px',background:a.color,flex:'none'},
+        frpBadgeStyle:{color:a.color,background:a.soft,padding:'2px 8px',borderRadius:'5px',fontWeight:600,fontSize:'11px',fontFamily:'"IBM Plex Mono",monospace',flex:'none'},
+        probFillStyle:{width:a.probPct+'%',height:'100%',borderRadius:'3px',background:a.prob>=0.9?'#34d1b7':(a.prob>=0.52?'#f5a524':'#8a929c')},
+        onClick:()=>this.select(a.id)
+      };
+    });
+
+    const found=all.find(a=>a.id===st.selectedId)||all[0];
+    const v=found.prob>=0.52;
+    const sel={...found,
+      verdictLabel:v?'POSITIVO · Incendio':'NEGATIVO · Sin fuego',
+      verdictStyle:{color:v?'#ff6a5a':'#34d1b7',background:v?'rgba(255,69,58,.12)':'rgba(52,209,183,.12)',border:'1px solid '+(v?'rgba(255,69,58,.3)':'rgba(52,209,183,.3)'),padding:'5px 11px',borderRadius:'7px',fontSize:'12px',fontWeight:600},
+      sevPillStyle:{color:found.color,background:found.soft,border:'1px solid '+found.color,padding:'3px 10px',borderRadius:'6px',fontSize:'11px',fontWeight:600,textTransform:'uppercase',letterSpacing:'.5px'},
+      fillStyle:{width:found.probPct+'%',height:'100%',borderRadius:'8px',background:'linear-gradient(90deg,'+found.color+'99,'+found.color+')'},
+      detId:'SIDIF-'+(2400+found.id),
+      dateText:'14 jul 2026 · '+found.time+':07 UTC-5'
+    };
+    const selMeta=[
+      {label:'Plataforma',value:found.plat},
+      {label:'Fecha de captura',value:sel.dateText},
+      {label:'Coordenadas',value:found.coord},
+      {label:'Altitud',value:found.altText},
+      {label:'NDVI (post-evento)',value:found.ndviText},
+      {label:'Temp. superficial',value:found.tempText}
+    ];
+
+    const filters=[
+      {k:'todas',label:'Todas',n:all.length},
+      {k:'altos',label:'Alto +',n:all.filter(a=>a.sevK==='critico'||a.sevK==='alto').length},
+      {k:'criticos',label:'Críticos',n:all.filter(a=>a.sevK==='critico').length}
+    ].map(f=>({...f,active:st.filter===f.k,
+      btnStyle:{padding:'5px 11px',borderRadius:'7px',border:'1px solid '+(st.filter===f.k?'rgba(255,122,26,.35)':'rgba(255,255,255,.09)'),background:st.filter===f.k?'rgba(255,122,26,.1)':'transparent',color:st.filter===f.k?'#ffb27a':'#8a929c',fontSize:'11px',fontWeight:500,cursor:'pointer',display:'flex',gap:'6px',alignItems:'center'},
+      onClick:()=>this.setFilter(f.k)}));
+
+    const nb=(a)=>({display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',width:'56px',padding:'10px 0',borderRadius:'11px',border:'1px solid '+(a?'rgba(255,122,26,.3)':'transparent'),background:a?'rgba(255,122,26,.1)':'transparent',cursor:'pointer',font:'500 9.5px/1 "IBM Plex Sans",sans-serif',color:a?'#ffb27a':'#7a828c',letterSpacing:'.2px'});
+    const ic=(a)=>a?'#ff8a3d':'#6b7480';
+
+    const clfSub=['Normalización · calibración radiométrica · recorte 256×256','Convolución profunda · 4.2 M parámetros','Filtrado morfológico · agrupación espacial de focos'];
+    const clfStages=['Preprocesamiento','Inferencia CNN','Post-procesamiento espacial'].map((label,i)=>{
+      let state='pending';
+      if(st.clf==='done') state='done';
+      else if(st.clf==='processing') state = i<st.clfStage?'done':(i===st.clfStage?'active':'pending');
+      const col=state==='done'?'#34d1b7':(state==='active'?'#ff7a1a':'#3a424c');
+      return {num:i+1,label,sub:clfSub[i],
+        statusLabel:state==='done'?'Completado':(state==='active'?'Procesando…':'En espera'),
+        numStyle:{width:'26px',height:'26px',borderRadius:'50%',flex:'none',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'"IBM Plex Mono",monospace',fontSize:'12px',fontWeight:600,background:state==='pending'?'transparent':col+'22',border:'1.5px solid '+col,color:col},
+        statusStyle:{fontSize:'11px',color:col,fontFamily:'"IBM Plex Mono",monospace'}};
+    });
+
+    const cm=[
+      {label:'Verdadero positivo',sub:'Fuego → Fuego',val:'1 598',kind:'good'},
+      {label:'Falso negativo',sub:'Fuego → No fuego',val:'72',kind:'bad'},
+      {label:'Falso positivo',sub:'No fuego → Fuego',val:'78',kind:'bad'},
+      {label:'Verdadero negativo',sub:'No fuego → No fuego',val:'822',kind:'good'}
+    ].map(c=>({...c,
+      cellStyle:{padding:'15px 14px',borderRadius:'9px',background:c.kind==='good'?'rgba(52,209,183,.1)':'rgba(255,122,26,.09)',border:'1px solid '+(c.kind==='good'?'rgba(52,209,183,.28)':'rgba(255,122,26,.26)')},
+      valStyle:{fontFamily:'"IBM Plex Mono",monospace',fontSize:'29px',fontWeight:600,lineHeight:1,whiteSpace:'nowrap',color:c.kind==='good'?'#5fe0ca':'#ff9a5a'}}));
+    const cmTP=cm[0],cmFN=cm[1],cmFP=cm[2],cmTN=cm[3];
+
+    const regions=[
+      {name:'Junín',f1:0.9612},{name:'Cusco',f1:0.9543},{name:'Ayacucho',f1:0.9303},{name:'Cajamarca',f1:0.9201}
+    ].map(r=>({...r,f1Str:r.f1.toFixed(4),barStyle:{width:Math.max(6,(r.f1-0.90)/0.07*100)+'%',height:'100%',borderRadius:'5px',background:'linear-gradient(90deg,#2a9d8f,#34d1b7)'}}));
+
+    const altBars=[
+      {range:'500–1 500',f1:0.921},{range:'1 500–2 500',f1:0.944},{range:'2 500–3 500',f1:0.958},{range:'3 500–4 500',f1:0.949},{range:'>4 500',f1:0.913}
+    ].map(b=>({...b,f1Str:b.f1.toFixed(3),barStyle:{width:'100%',height:Math.max(10,(b.f1-0.88)/0.09*100)+'%',borderRadius:'6px 6px 0 0',background:'linear-gradient(180deg,#34d1b7,#1f7a6d)'}}));
+
+    const kpis=[
+      {label:'Focos activos hoy',value:'23',unit:'focos',delta:'▲ +5 vs. ayer',accent:'#ff7a1a',deltaColor:'#ff9a5a'},
+      {label:'Área afectada estimada',value:'1 847',unit:'ha',delta:'▲ +312 ha / 24 h',accent:'#f5a524',deltaColor:'#f5b048'},
+      {label:'Precisión del modelo',value:'96.17',unit:'%',delta:'F1-Score 0.9521',accent:'#34d1b7',deltaColor:'#34d1b7'},
+      {label:'Latencia de procesamiento',value:'1.8',unit:'s / parche',delta:'p95 · 2.4 s',accent:'#34d1b7',deltaColor:'#8a929c'}
+    ].map(k=>({...k,
+      accentStyle:{position:'absolute',left:0,top:0,bottom:0,width:'3px',background:k.accent},
+      deltaStyle:{marginTop:'7px',fontFamily:'"IBM Plex Mono",monospace',fontSize:'11px',color:k.deltaColor}}));
+
+    return {
+      isDashboard:st.screen==='dashboard',isDetalle:st.screen==='detalle',isClasificador:st.screen==='clasificador',isMetricas:st.screen==='metricas',
+      navDashStyle:nb(st.screen==='dashboard'),navDetStyle:nb(st.screen==='detalle'),navClfStyle:nb(st.screen==='clasificador'),navMetStyle:nb(st.screen==='metricas'),
+      navDashC:ic(st.screen==='dashboard'),navDetC:ic(st.screen==='detalle'),navClfC:ic(st.screen==='clasificador'),navMetC:ic(st.screen==='metricas'),
+      goDash:()=>this.setScreen('dashboard'),goDet:()=>this.setScreen('detalle'),goClf:()=>this.setScreen('clasificador'),goMet:()=>this.setScreen('metricas'),
+      mapError:!!st.mapError,mapErrorMsg:st.mapError,
+      alerts,filters,kpis,sel,selMeta,hasAlerts:alerts.length>0,
+      clfStages,clfIdle:st.clf==='idle',clfBusy:st.clf!=='idle',clfProc:st.clf==='processing',clfDone:st.clf==='done',
+      startClf:this.startClf,resetClf:this.resetClf,
+      cmTP,cmFN,cmFP,cmTN,regions,altBars
+    };
+  }
+}
+</script>
+</body>
+</html>

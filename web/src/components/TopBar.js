@@ -58,19 +58,9 @@ export function TopBar() {
     ])
   ]);
 
-  // --- salud: de aqui sale el chip de simulación -------------------------
+  // --- salud: info del modelo -------------------------------------------
   getHealth()
     .then((h) => {
-      if (h.is_simulated) {
-        statusSlot.appendChild(
-          el('span.sid-chip--sim', {
-            text: 'Modo simulación',
-            title:
-              'La inferencia es simulada (USE_MOCK_MODEL). Las probabilidades no ' +
-              'provienen de un modelo entrenado corriendo sobre las bandas espectrales.'
-          })
-        );
-      }
       const v = el('span.sid-chip', {
         text: `modelo ${h.model_version} · umbral ${h.threshold}`,
         title: `API v${h.version} · estado: ${h.status}`
